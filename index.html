@@ -708,7 +708,7 @@
   </div>
 
   <div id="toast"></div>
-  <div id="build-time">built 2026-07-24 JST</div>
+  <div id="build-time">built 2026-12-18 JST</div>
 
   <script>
     const { jsPDF } = window.jspdf;
@@ -1251,17 +1251,17 @@
           }
 
         } else {
-          const img = new Image();
-          await new Promise((resolve, reject) => {
-            img.onload = resolve; img.onerror = reject; img.src = file.blobUrl;
-          });
-          const ratio = Math.min(A4_W / img.naturalWidth, A4_H / img.naturalHeight);
-          const w = img.naturalWidth * ratio, h = img.naturalHeight * ratio;
+          // canvas経由でEXIF回転を適用してからjsPDFに渡す
+          const canvas = await imageUrlToCanvas(file.blobUrl, 'image/jpeg');
+          const natW = canvas.width, natH = canvas.height;
+          const ratio = Math.min(A4_W / natW, A4_H / natH);
+          const w = natW * ratio, h = natH * ratio;
           const x = (A4_W - w) / 2, y = (A4_H - h) / 2;
-          const fmt = inputType === 'png' ? 'PNG' : 'JPEG';
           if (i === 0) { pdf = new jsPDF({ unit: 'pt', format: 'a4' }); }
           else { pdf.addPage('a4'); }
-          pdf.addImage(file.blobUrl, fmt, x, y, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+          canvas.width = 0; canvas.height = 0;
+          pdf.addImage(dataUrl, 'JPEG', x, y, w, h);
         }
       }
       const base = files[0].name.replace(/\.[^.]+$/, '');
